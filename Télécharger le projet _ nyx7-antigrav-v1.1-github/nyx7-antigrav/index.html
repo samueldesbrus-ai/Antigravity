@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>NYX-7 Antigrav</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Course de vaisseaux antigravitationnels sur la planète NYX-7.">
+  <meta name="theme-color" content="#3D3935">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NYX-7">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="loading" class="screen"><div class="spinner"></div><p>Génération de la planète NYX-7…</p></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-tl" class="panel">
+      <div class="lapline">TOUR <b id="lap">1/3</b></div>
+      <div class="row"><span>Temps</span><span id="time">0:00.000</span></div>
+      <div class="row"><span>Tour</span><span id="cur">--:--.---</span></div>
+      <div class="row best"><span>Record</span><span id="best">--:--.---</span></div>
+      <div id="laps"></div>
+    </div>
+    <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause"><span></span><span></span></button>
+    <canvas id="minimap" width="240" height="240" aria-label="Mini-carte"></canvas>
+    <div id="fps" class="hidden"></div>
+    <div id="msg" aria-live="polite"></div>
+    <div id="speedo">
+      <div><span id="speed">0</span><span class="unit">km/h</span></div>
+      <div id="boost" aria-label="Énergie du boost"><div id="boostfill"></div></div>
+    </div>
+    <div id="keys-help">Z/W accélérer · S freiner · Q/A ↔ D diriger · S + virage = dérapage · Espace boost · Échap pause · R recommencer</div>
+  </div>
+
+  <!-- Commandes tactiles -->
+  <div id="touch" class="hidden">
+    <div id="steer-zone">
+      <div id="stick-base"><div id="stick-knob"></div></div>
+      <span id="steer-hint">Glissez pour diriger</span>
+    </div>
+    <div id="btns">
+      <button id="btn-gas" class="tbtn gas" type="button">GAZ</button>
+      <button id="btn-brake" class="tbtn brake" type="button">FREIN</button>
+      <button id="btn-boost" class="tbtn boost" type="button">BOOST</button>
+    </div>
+  </div>
+
+  <!-- Menu principal -->
+  <section id="menu" class="screen hidden">
+    <div class="card">
+      <h1>NYX-7 <span>ANTIGRAV</span></h1>
+      <p class="sub">Circuit Alpha · <span id="track-len"></span> · 3 tours</p>
+      <p id="menu-best" class="best"></p>
+      <button id="btn-play" class="btn primary" type="button">JOUER</button>
+      <div class="btn-row">
+        <button id="btn-settings" class="btn" type="button">Réglages</button>
+        <button id="btn-fullscreen" class="btn" type="button">Plein écran</button>
+        <button id="btn-install" class="btn hidden" type="button">Installer</button>
+      </div>
+      <p class="rotate-hint">Tournez votre téléphone en mode paysage pour une meilleure expérience.</p>
+      <p id="ios-hint" class="hint hidden">Sur iPhone : Partager → « Sur l’écran d’accueil » pour jouer en plein écran.</p>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section id="pause" class="screen hidden">
+    <div class="card">
+      <h2>PAUSE</h2>
+      <button id="btn-resume" class="btn primary" type="button">Reprendre</button>
+      <button id="btn-restart" class="btn" type="button">Recommencer</button>
+      <button id="btn-pause-settings" class="btn" type="button">Réglages</button>
+      <button id="btn-quit" class="btn" type="button">Menu principal</button>
+    </div>
+  </section>
+
+  <!-- Arrivée -->
+  <section id="finish" class="screen hidden">
+    <div class="card">
+      <h2>ARRIVÉE</h2>
+      <p class="big" id="finish-time"></p>
+      <ul id="finish-laps"></ul>
+      <div class="btn-row">
+        <button id="btn-again" class="btn primary" type="button">Rejouer</button>
+        <button id="btn-finish-menu" class="btn" type="button">Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Réglages -->
+  <section id="settings" class="screen hidden">
+    <div class="card scroll settings-card">
+      <h2>Réglages</h2>
+      <div class="col">
+        <h3>Graphismes</h3>
+        <label class="field"><span>Profil</span>
+          <select id="set-quality">
+            <option value="performance">Performance</option>
+            <option value="equilibre">Équilibré</option>
+            <option value="ultra">Ultra</option>
+            <option value="custom" id="opt-custom" hidden>Personnalisé</option>
+          </select>
+        </label>
+        <p id="quality-note" class="hint hidden">Lissage, taille des textures et détail du terrain : appliqués au prochain lancement.</p>
+        <div id="fx-list"></div>
+        <label class="field check"><span>Résolution dynamique</span><input id="set-dynres" class="ctl" type="checkbox"></label>
+      </div>
+      <div class="col">
+        <h3>Pilotage</h3>
+        <label class="field check"><span>Accélération automatique</span><input id="set-auto" class="ctl" type="checkbox"></label>
+        <label class="field"><span>Direction tactile</span>
+          <select id="set-steer" class="ctl">
+            <option value="drag">Glisser le doigt</option>
+            <option value="tilt">Inclinaison (expérimental)</option>
+          </select>
+        </label>
+        <p id="tilt-note" class="hint hidden">Inclinaison indisponible ou refusée sur cet appareil.</p>
+        <label id="row-invert" class="field check hidden"><span>Inverser l’inclinaison</span><input id="set-invert" class="ctl" type="checkbox"></label>
+        <label class="field"><span>Sensibilité</span><input id="set-sens" class="ctl" type="range" min="0.5" max="2" step="0.1"></label>
+        <label class="field check"><span>Vibrations</span><input id="set-vibrate" class="ctl" type="checkbox"></label>
+        <label class="field check"><span>Afficher les FPS</span><input id="set-fps" class="ctl" type="checkbox"></label>
+      </div>
+      <button id="btn-close-settings" class="btn primary" type="button">Fermer</button>
+    </div>
+  </section>
+
+  <noscript><p class="noscript">JavaScript est nécessaire pour jouer.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
